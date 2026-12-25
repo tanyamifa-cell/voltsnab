@@ -1,0 +1,8 @@
+# Локальные базы и рантайм-файлы (в Docker пересоздаются скриптом scripts/seed.php)
+/storage/*.sqlite
+/storage/*.sqlite-*
+/storage/sync.lock
+/storage/onec_config.php
+
+# Локальная файловая база 1С (генерируется, не нужна для веб-демо)
+/1c/base/

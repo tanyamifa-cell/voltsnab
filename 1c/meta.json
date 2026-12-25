@@ -1,0 +1,142 @@
+﻿[
+  {
+    "type": "Enum", "name": "ТипыЦен",
+    "values": ["Оптовая", "Дилер", "Партнер"]
+  },
+  {
+    "type": "Enum", "name": "СтатусыЗаказов",
+    "values": ["Принят", "Комплектация", "ГотовКОтгрузке", "Отгружен", "Отменен"]
+  },
+  {
+    "type": "Enum", "name": "СтатусыОплаты",
+    "values": ["НеОплачен", "ЧастичноОплачен", "Оплачен"]
+  },
+  {
+    "type": "Enum", "name": "ВидыДокументов",
+    "values": ["Счет", "УПД", "Накладная"]
+  },
+  {
+    "type": "Catalog", "name": "КатегорииНоменклатуры",
+    "synonym": "Категории номенклатуры",
+    "attributes": ["Слаг: String(50)"]
+  },
+  {
+    "type": "Catalog", "name": "Номенклатура",
+    "attributes": [
+      "Артикул: String(60) | index",
+      "Бренд: String(80)",
+      "Категория: CatalogRef.КатегорииНоменклатуры",
+      "ЕдиницаИзмерения: String(20)",
+      "КраткоеОписание: String(300)",
+      "Описание: String(1000) | multiline",
+      "СрокПоставки: Number(5,0)",
+      "Активна: Boolean"
+    ]
+  },
+  {
+    "type": "Catalog", "name": "Контрагенты",
+    "attributes": [
+      "ИНН: String(12)",
+      "КПП: String(9)",
+      "КонтактноеЛицо: String(120)",
+      "Телефон: String(40)",
+      "Email: String(120)",
+      "ТипЦен: EnumRef.ТипыЦен",
+      "КредитныйЛимит: Number(15,2)",
+      "Задолженность: Number(15,2)",
+      "Менеджер: String(120)"
+    ]
+  },
+  {
+    "type": "Catalog", "name": "Склады",
+    "attributes": ["КодСайта: String(20)"]
+  },
+  {
+    "type": "InformationRegister", "name": "ЦеныНоменклатуры",
+    "dimensions": [
+      "Номенклатура: CatalogRef.Номенклатура | master",
+      "ТипЦен: EnumRef.ТипыЦен | master"
+    ],
+    "resources": ["Цена: Number(15,2) | nonneg"]
+  },
+  {
+    "type": "InformationRegister", "name": "ОстаткиТоваров",
+    "dimensions": [
+      "Номенклатура: CatalogRef.Номенклатура | master",
+      "Склад: CatalogRef.Склады | master"
+    ],
+    "resources": ["Количество: Number(15,2) | nonneg"]
+  },
+  {
+    "type": "InformationRegister", "name": "ИсторияСтатусовЗаказов",
+    "periodicity": "Second",
+    "dimensions": ["ЗаказКлиента: DocumentRef.ЗаказКлиента | master"],
+    "resources": ["Статус: EnumRef.СтатусыЗаказов", "Комментарий: String(200)"]
+  },
+  {
+    "type": "Constant", "name": "ВерсияОбмена",
+    "valueType": "Number(15,0)"
+  },
+  {
+    "type": "Document", "name": "ЗаказКлиента",
+    "attributes": [
+      "Контрагент: CatalogRef.Контрагенты | req",
+      "НомерЗаказа: String(20) | index",
+      "Статус: EnumRef.СтатусыЗаказов",
+      "СтатусОплаты: EnumRef.СтатусыОплаты",
+      "Оплачено: Number(15,2)",
+      "СпособДоставки: String(20)",
+      "Склад: CatalogRef.Склады",
+      "Комментарий: String(300)",
+      "Сумма: Number(15,2)",
+      "Источник: String(20)"
+    ],
+    "tabularSections": {
+      "Товары": [
+        "Номенклатура: CatalogRef.Номенклатура",
+        "Количество: Number(15,2)",
+        "Цена: Number(15,2)",
+        "Сумма: Number(15,2)"
+      ]
+    }
+  },
+  {
+    "type": "Document", "name": "ОплатаКлиента",
+    "attributes": [
+      "Контрагент: CatalogRef.Контрагенты | req",
+      "ЗаказКлиента: DocumentRef.ЗаказКлиента",
+      "Сумма: Number(15,2)",
+      "Назначение: String(200)",
+      "НомерДокумента: String(30)"
+    ]
+  },
+  {
+    "type": "Document", "name": "ДокументРасчета",
+    "attributes": [
+      "Контрагент: CatalogRef.Контрагенты | req",
+      "ЗаказКлиента: DocumentRef.ЗаказКлиента",
+      "ВидДокумента: EnumRef.ВидыДокументов",
+      "НомерДокумента: String(30)",
+      "Сумма: Number(15,2)",
+      "Статус: String(30)"
+    ]
+  },
+  {
+    "type": "CommonModule", "name": "ОбменСайтом", "context": "server"
+  },
+  {
+    "type": "HTTPService", "name": "VoltExchange",
+    "synonym": "Обмен с сайтом ВольтСнаб",
+    "rootURL": "volt-exchange",
+    "reuseSessions": "DontUse",
+    "urlTemplates": {
+      "Health": { "template": "/health", "methods": { "Get": { "httpMethod": "GET", "handler": "HealthGet" } } },
+      "Snapshot": { "template": "/snapshot", "methods": { "Get": { "httpMethod": "GET", "handler": "SnapshotGet" } } },
+      "Order": { "template": "/order", "methods": { "Post": { "httpMethod": "POST", "handler": "OrderPost" } } },
+      "ImportSnapshot": { "template": "/import", "methods": { "Post": { "httpMethod": "POST", "handler": "ImportPost" } } },
+      "SetPrice": { "template": "/set-price", "methods": { "Post": { "httpMethod": "POST", "handler": "SetPricePost" } } },
+      "SetStock": { "template": "/set-stock", "methods": { "Post": { "httpMethod": "POST", "handler": "SetStockPost" } } },
+      "SetStatus": { "template": "/set-status", "methods": { "Post": { "httpMethod": "POST", "handler": "SetStatusPost" } } }
+    }
+  }
+]
