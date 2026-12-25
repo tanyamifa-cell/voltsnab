@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tanyamifa-voltsnab
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
